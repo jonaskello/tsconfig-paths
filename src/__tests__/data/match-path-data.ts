@@ -122,6 +122,16 @@ export const tests: ReadonlyArray<OneTest> = [
     expectedPath: join("/root", "location", "mylib.js", "kalle.js"),
   },
   {
+    name: "should resolve from main field in package.json without extension",
+    absoluteBaseUrl: "/root/",
+    paths: { "lib/*": ["location/*"] },
+    existingFiles: [join("/root", "location", "mylib", "dist", "index.js")],
+    packageJson: { main: "dist/index" },
+    requestedModule: "lib/mylib",
+    extensions: [".ts", ".js"],
+    expectedPath: join("/root", "location", "mylib", "dist", "index.js"),
+  },
+  {
     name: "should resolve from list of fields by priority in package.json",
     absoluteBaseUrl: "/root/",
     paths: { "lib/*": ["location/*"] },
