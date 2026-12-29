@@ -81,14 +81,21 @@ export function matchFromAbsolutePaths(
     return undefined;
   }
 
-  return findFirstExistingPath(tryPaths, readJson, fileExists, mainFields);
+  return findFirstExistingPath(
+    tryPaths,
+    readJson,
+    fileExists,
+    mainFields,
+    extensions
+  );
 }
 
 function findFirstExistingMainFieldMappedFile(
   packageJson: Filesystem.PackageJson,
   mainFields: (string | string[])[],
   packageJsonPath: string,
-  fileExists: Filesystem.FileExistsSync
+  fileExists: Filesystem.FileExistsSync,
+  extensions: ReadonlyArray<string>
 ): string | undefined {
   for (let index = 0; index < mainFields.length; index++) {
     const mainFieldSelector = mainFields[index];
@@ -101,8 +108,12 @@ function findFirstExistingMainFieldMappedFile(
         path.dirname(packageJsonPath),
         candidateMapping
       );
-      if (fileExists(candidateFilePath)) {
-        return candidateFilePath;
+      // Like Node, allow the extension to be left out of the field
+      const existingFilePath = ["", ...extensions]
+        .map((extension) => candidateFilePath + extension)
+        .find((filePath) => fileExists(filePath));
+      if (existingFilePath) {
+        return existingFilePath;
       }
     }
   }
@@ -114,7 +125,8 @@ function findFirstExistingPath(
   tryPaths: ReadonlyArray<TryPath.TryPath>,
   readJson: Filesystem.ReadJsonSync = Filesystem.readJsonFromDiskSync,
   fileExists: Filesystem.FileExistsSync,
-  mainFields: (string | string[])[] = ["main"]
+  mainFields: (string | string[])[] = ["main"],
+  extensions: ReadonlyArray<string> = []
 ): string | undefined {
   for (const tryPath of tryPaths) {
     if (
@@ -132,7 +144,8 @@ function findFirstExistingPath(
           packageJson,
           mainFields,
           tryPath.path,
-          fileExists
+          fileExists,
+          extensions
         );
         if (mainFieldMappedFile) {
           return mainFieldMappedFile;

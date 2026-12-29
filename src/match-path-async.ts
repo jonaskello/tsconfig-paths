@@ -82,7 +82,8 @@ export function matchFromAbsolutePathsAsync(
     fileExists,
     callback,
     0,
-    mainFields
+    mainFields,
+    extensions
   );
 }
 
@@ -91,6 +92,7 @@ function findFirstExistingMainFieldMappedFile(
   mainFields: (string | string[])[],
   packageJsonPath: string,
   fileExistsAsync: Filesystem.FileExistsAsync,
+  extensions: ReadonlyArray<string>,
   doneCallback: (err?: Error, filepath?: string) => void,
   index: number = 0
 ): void {
@@ -104,6 +106,7 @@ function findFirstExistingMainFieldMappedFile(
       mainFields,
       packageJsonPath,
       fileExistsAsync,
+      extensions,
       doneCallback,
       index + 1
     );
@@ -122,15 +125,26 @@ function findFirstExistingMainFieldMappedFile(
     path.dirname(packageJsonPath),
     mainFieldMapping
   );
-  fileExistsAsync(mappedFilePath, (err?: Error, exists?: boolean) => {
-    if (err) {
-      return doneCallback(err);
+  // Like Node, allow the extension to be left out of the field
+  const candidatePaths = ["", ...extensions].map(
+    (extension) => mappedFilePath + extension
+  );
+  const tryCandidate = (candidateIndex: number): void => {
+    if (candidateIndex === candidatePaths.length) {
+      return tryNext();
     }
-    if (exists) {
-      return doneCallback(undefined, mappedFilePath);
-    }
-    return tryNext();
-  });
+    const candidatePath = candidatePaths[candidateIndex];
+    fileExistsAsync(candidatePath, (err?: Error, exists?: boolean) => {
+      if (err) {
+        return doneCallback(err);
+      }
+      if (exists) {
+        return doneCallback(undefined, candidatePath);
+      }
+      return tryCandidate(candidateIndex + 1);
+    });
+  };
+  tryCandidate(0);
 }
 
 // Recursive loop to probe for physical files
@@ -140,7 +154,8 @@ function findFirstExistingPath(
   fileExists: Filesystem.FileExistsAsync,
   doneCallback: MatchPathAsyncCallback,
   index: number = 0,
-  mainFields: (string | string[])[] = ["main"]
+  mainFields: (string | string[])[] = ["main"],
+  extensions: ReadonlyArray<string> = []
 ): void {
   const tryPath = tryPaths[index];
   if (
@@ -165,7 +180,8 @@ function findFirstExistingPath(
         fileExists,
         doneCallback,
         index + 1,
-        mainFields
+        mainFields,
+        extensions
       );
     });
   } else if (tryPath.type === "package") {
@@ -179,6 +195,7 @@ function findFirstExistingPath(
           mainFields,
           tryPath.path,
           fileExists,
+          extensions,
           (mainFieldErr?: Error, mainFieldMappedFile?: string) => {
             if (mainFieldErr) {
               return doneCallback(mainFieldErr);
@@ -194,7 +211,8 @@ function findFirstExistingPath(
               fileExists,
               doneCallback,
               index + 1,
-              mainFields
+              mainFields,
+              extensions
             );
           }
         );
@@ -214,7 +232,8 @@ function findFirstExistingPath(
         fileExists,
         doneCallback,
         index + 1,
-        mainFields
+        mainFields,
+        extensions
       );
     });
   } else {
