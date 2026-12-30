@@ -42,7 +42,11 @@ TS_NODE_BASEURL=./dist node -r tsconfig-paths/register main.js
 ts-node -r tsconfig-paths/register main.ts
 ```
 
-If `process.env.TS_NODE_PROJECT` is set it will be used to resolved `tsconfig.json`
+If `process.env.TS_NODE_PROJECT` is set it will be used to resolve `tsconfig.json`.
+
+### With native ES modules
+
+`tsconfig-paths/register` hooks into Node.js's CommonJS module resolver. It works when TypeScript imports are compiled to CommonJS `require()` calls, but it does not resolve aliases in native ESM `import` statements (including those run with `ts-node --esm`). Native ESM needs its own module resolution mechanism; registering `tsconfig-paths` alone is not sufficient.
 
 ### With Webpack
 
